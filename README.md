@@ -5,7 +5,8 @@ A hosted, remote [MCP](https://modelcontextprotocol.io) server for **send-decisi
 - **Product:** https://inboxpolicy.com
 - **Docs:** https://inboxpolicy.com/docs
 - **Compare:** https://inboxpolicy.com/compare
-- **Endpoint:** `https://mcp.inboxpolicy.com` (Streamable HTTP)
+- **Authenticated MCP:** `https://mcp.inboxpolicy.com` (API key or supported OAuth; all seven tools)
+- **Keyless MCP:** `https://mcp.inboxpolicy.com/x402` (x402-capable client; `decide_send` and `verify_email` only)
 - **Registry:** listed on the official MCP registry as `com.inboxpolicy/send-decision`
 
 This repo is the **public manifest** for the InboxPolicy MCP server ([`server.json`](./server.json)). The server itself is hosted — you don't run anything locally, you connect to the remote endpoint below. The product source is closed.
@@ -18,10 +19,12 @@ InboxPolicy inverts that. `decide_send` returns an action — **`send`**, **`sen
 
 - **Send-decision first.** Actionable verdict, not a status you have to interpret.
 - **Evidence attached.** MX, SMTP handshake, catch-all detection, disposable/role-account flags — so the verdict is auditable.
-- **Free re-verification within 72h.** Re-checking an address you already verified in the last 72 hours doesn't cost a call.
+- **Eligible cached lookups can be free.** See [billing rules](https://inboxpolicy.com/docs#billing) for the cache and batch conditions.
 - **MCP-native.** Designed to be called by agents, not bolted onto a REST client.
 
 ## Tools
+
+The authenticated endpoint exposes all seven tools below. Keyless MCP only exposes the first two.
 
 | Tool | What it does |
 |------|--------------|
@@ -35,7 +38,9 @@ InboxPolicy inverts that. `decide_send` returns an action — **`send`**, **`sen
 
 ## Connect
 
-Point any MCP client at the remote endpoint. Example `mcpServers` config block:
+### API key or supported OAuth sign-in
+
+Connect to `https://mcp.inboxpolicy.com` over Streamable HTTP. Use supported OAuth sign-in with no `x-api-key` header, or configure your API key as shown:
 
 ```json
 {
@@ -55,18 +60,14 @@ Get an API key at https://inboxpolicy.com.
 
 ### Keyless: pay per call with x402
 
-The `x-api-key` header is **optional**. The server speaks [x402](https://x402.org) — an agent can pay per call in USDC over HTTP with no account and no key. Omit the header, and the server responds `402 Payment Required` with payment details; your x402-capable client settles it and the call proceeds.
+Point an [x402](https://x402.org)-capable MCP client at `https://mcp.inboxpolicy.com/x402` over Streamable HTTP. Do not just remove the API-key header from the authenticated URL. This endpoint offers only `decide_send` and `verify_email` for single addresses. See the [MCP guide](https://inboxpolicy.com/guides/mcp-email-verification-for-agents#connect) for payment metadata and receipts.
 
-- **$0.01 USDC per call**, no signup.
-- **Free re-verification within 72h** applies here too — a cache hit (`from_cache: true`) isn't charged.
-
-Use a key for pooled credits and usage tracking; use x402 when you want an agent to transact autonomously without provisioning credentials first.
+**Keyless batches use REST, not MCP.** Follow the [REST batch docs](https://inboxpolicy.com/docs#batches). Keyless REST batches are prepaid per submitted address, including duplicates and unresolved rows.
 
 ## Pricing
 
-- **x402:** $0.01 USDC per keyless call.
-- **API key:** credit-based, ~$0.005 per fresh check with credit packs — see https://inboxpolicy.com for current plans.
-- Re-verifying an address checked within the last **72 hours** is free (cache hit), on both x402 and API-key access.
+- **Keyless x402:** See [current x402 terms](https://inboxpolicy.com/docs#x402).
+- **Authenticated access:** See [prepaid plans](https://inboxpolicy.com/pricing). Eligible cache hits on a single lookup can be free under the [billing rules](https://inboxpolicy.com/docs#billing); that does not make rows in a prepaid x402 batch free.
 
 ## Links
 
